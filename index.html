@@ -92,7 +92,7 @@ let seme=11;const caso=()=>(seme=(seme*16807)%2147483647)/2147483647;
 /* ---------- scena ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 const PC=matchMedia('(hover:hover) and (pointer:fine)').matches;
-let nitidezza=PC?1.25:Math.min(devicePixelRatio,1.6),lenti=0,giri=0;renderer.setPixelRatio(nitidezza);
+let nitidezza=PC?1.25:Math.min(devicePixelRatio,1.6),leggera=false,misT=0,misN=0,fiacche=0;renderer.setPixelRatio(nitidezza);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scena=new THREE.Scene();scena.fog=new THREE.FogExp2(0xd3d6d4,.0085);
@@ -1153,7 +1153,7 @@ function creaGente(){
 }
 function aggiornaGente(g,dt){
   if(g.allerta>0)g.allerta-=dt;
-  g.c.g.visible=Math.hypot(eroe.p.x-g.p.x,eroe.p.z-g.p.z)<(PC?40:17)&&!(storia>1&&(g.lavoro==='martello'||g.lavoro==='siede'&&!g.lui));if(!g.c.g.visible)return;
+  g.c.g.visible=Math.hypot(eroe.p.x-g.p.x,eroe.p.z-g.p.z)<(PC&&!leggera?40:17)&&!(storia>1&&(g.lavoro==='martello'||g.lavoro==='siede'&&!g.lui));if(!g.c.g.visible)return;
   let m=g.meta?g.b:g.a,vel=0;const passo=g.lento||1.3,gira=g.a.distanceTo(g.b)>1;
   const paura=(!g.lavoro||g.lavoro==='parla')&&guardie.some(q=>!q.morto&&q.caccia&&q.p.distanceTo(g.p)<11);
   if(paura){const dx=g.p.x-eroe.p.x,dz=g.p.z-eroe.p.z,l=Math.hypot(dx,dz)||1;vel=3.6;let ang=Math.atan2(dx,dz);
@@ -1165,7 +1165,7 @@ function aggiornaGente(g,dt){
     else if(g.scosso){g.scosso=false;g.dir=g.verso}}
   g.c.g.position.copy(g.p);g.c.g.rotation.y=g.dir;
   g.arretrato=(g.arretrato||0)+dt;g.salta=!g.salta;   // al telefono chi è a più di 8 m si muove un fotogramma sì e uno no
-  if(PC||!g.salta||Math.hypot(eroe.p.x-g.p.x,eroe.p.z-g.p.z)<8){anima(g.c,g.arretrato,vel,0,false,'');g.arretrato=0}
+  if((PC&&!leggera)||!g.salta||Math.hypot(eroe.p.x-g.p.x,eroe.p.z-g.p.z)<8){anima(g.c,g.arretrato,vel,0,false,'');g.arretrato=0}
   if(!paura&&g.verso===undefined&&!gira)g.verso=g.dir;
   if(g.frasi&&!paura)recita(g);
   g.c.g.visible=-(g.p.x-eroe.p.x)*Math.sin(yaw)-(g.p.z-eroe.p.z)*Math.cos(yaw)>-4;   // alle spalle della telecamera non si disegna
@@ -1983,7 +1983,7 @@ function aggiornaAquila(dt){
   cam.position.set(A.p.x-fx*7.5,A.p.y+4.5,A.p.z-fz*7.5);cam.lookAt(A.p.x+fx*10,A.p.y-8,A.p.z+fz*10);
   if(cam.fov!==campo){cam.fov=campo;cam.updateProjectionMatrix()}
   if(P)P.g.visible=true;vistaArma.visible=false;
-  for(const g of[...guardie,...gente])g.c.g.visible=Math.hypot(A.p.x-g.p.x,A.p.z-g.p.z)<(PC?70:35);
+  for(const g of[...guardie,...gente])g.c.g.visible=Math.hypot(A.p.x-g.p.x,A.p.z-g.p.z)<(PC&&!leggera?70:35);
   sole.position.copy(A.p).setY(0).addScaledVector(DIR_SOLE,60);sole.target.position.set(A.p.x,0,A.p.z);
   if(avvista&&Math.hypot(A.p.x-avvista.x,A.p.z-avvista.z)<12)return arrivaOcchio();
   disegnaOcchio();tempoMsg-=dt;if(tempoMsg<=0)$('msg').textContent='';
@@ -2113,17 +2113,24 @@ $('gs').addEventListener('click',cambiaStile);
 // sul computer c'è potenza in più: ombre più fitte e si vede più lontano
 if(PC){sole.shadow.mapSize.set(2048,2048);Object.assign(sole.shadow.camera,{left:-45,right:45,top:45,bottom:-45});sole.shadow.camera.updateProjectionMatrix();scena.fog.density=.0068;scena.fog.color.set(0xd9a993);renderer.toneMappingExposure=1.1}
 else{sole.shadow.mapSize.set(1024,1024);Object.assign(sole.shadow.camera,{left:-24,right:24,top:24,bottom:-24});sole.shadow.camera.updateProjectionMatrix()}
-// ogni 90 fotogrammi: se la maggior parte è lenta si alleggerisce di un gradino.
-// Sul computer si punta a 40 al secondo: prima la risoluzione, poi le ombre del filtro, poi quelle del sole.
+// computer senza fiato (sotto 20 al secondo): tutto il superfluo via in un colpo solo
+function alleggerisci(){leggera=true;nitidezza=.65;renderer.setPixelRatio(nitidezza);misura();filtro.uniforms.ao.value=filtro.uniforms.bagliore.value=0;sole.castShadow=false}
+// senza scheda grafica non si ricorda: una volta accesa l'accelerazione si torna alla grafica piena
+const senzaScheda=()=>{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');return !!x&&/swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))};
+if(PC&&dati.leggera)alleggerisci();
+// ogni 2 secondi di gioco si guarda la media: sul computer si punta a 40 al secondo, a gradini
 function regolaNitidezza(ms){
-  if(!attivo||ms>200)return;lenti+=ms>(PC?25:36);if(++giri<90)return;
+  if(!attivo||ms>1000)return;misT+=ms;if(++misN&&misT<2000)return;
+  const media=misT/misN;misT=misN=0;
+  // due misure di fila: un singolo intoppo al caricamento non deve bastare
+  fiacche=media>50?fiacche+1:0;
+  if(PC&&!leggera&&fiacche>1){alleggerisci();if(senzaScheda())dici('Il browser non usa la scheda grafica: accendi «accelerazione grafica» nelle impostazioni',9);else{dati.leggera=true;conserva()}return}
   const minimo=PC?.85:1.1;
-  if(lenti>60){
+  if(media>(PC?25:36)){
     if(nitidezza>minimo){nitidezza=Math.max(minimo,nitidezza-(PC?.2:.25));renderer.setPixelRatio(nitidezza);misura()}
     else if(PC&&filtro.uniforms.ao.value)filtro.uniforms.ao.value=0;
     else if(PC&&sole.shadow.mapSize.x>1024){sole.shadow.mapSize.set(1024,1024);sole.shadow.map?.dispose();sole.shadow.map=null}
   }
-  giri=lenti=0;
 }
 function ciclo(t){regolaNitidezza(t-prima);const dt=Math.min(.033,(t-prima)/1000||.016);prima=t;if(film)aggiornaFilm(dt);else if(gag)aggiornaGag(dt);else if(attivo){if(aquila)aggiornaAquila(dt);else if(fermoColpo>0)fermoColpo-=dt;else passoGioco(scena3?dt*(scena3.t/scena3.dura>.35&&scena3.t/scena3.dura<.65?.45:1):dt)}if(!film&&!gag&&!aquila)inquadra(dt);disegna(t);requestAnimationFrame(ciclo)}
 
