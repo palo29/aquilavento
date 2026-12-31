@@ -38,6 +38,9 @@ canvas{display:block}
 .ogg button,.chiudi{border:0;border-radius:20px;padding:9px 14px;font:700 14px system-ui;background:#ffc56b;color:#201000;white-space:nowrap}
 .ogg button:disabled{background:#fff3;color:#fff9}
 #gm{width:min(92vw,62vh);height:min(92vw,62vh);border-radius:12px;background:#000}
+.riga{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+#leg{margin:0;padding:0;list-style:none;text-align:left;font:600 13px/1.7 system-ui;min-width:180px}
+#leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
 #fasce i{position:fixed;left:0;right:0;height:0;background:#000;transition:height .15s;z-index:2;pointer-events:none}
 #fasce i:first-child{top:0}#fasce i:last-child{bottom:0}#fasce.on i{height:9%}
 body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
@@ -75,7 +78,7 @@ body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 <div class="hud" id="soldi"></div><div id="mirino" hidden></div><div id="fasce"><i></i><i></i></div><div id="film" hidden><h1></h1><p></p><button>Salta ⏭</button><img alt=""><video muted playsinline preload="auto"></video></div>
 <button class="z" id="bV" aria-label="Cambia visuale">🎥</button><button class="z" id="bO" aria-label="Vista dell’aquila">👁</button><button class="z" id="bN">🛒</button><button class="z" id="bQ" aria-label="Capitolo dei due amici" hidden>📜</button><button class="z" id="bE" aria-label="Vola con l’aquila">🦅</button><button class="z" id="bC" aria-label="Cappuccio">🎭</button><button class="t" id="bR" aria-label="Schiva">💨</button><button class="t" id="bK" aria-label="Lancia coltello">🔪</button>
 <div id="neg" hidden><h2>Bottega di Castelvento</h2><div id="ns"></div><div id="lista"></div><button class="chiudi" id="nc">Torna al gioco</button></div>
-<div id="grande" hidden><h2 id="gt">Mappa</h2><canvas id="gm" width="600" height="600"></canvas><button class="chiudi" id="gs">Cambia stile: pellicola / pixel</button><button class="chiudi" id="gc">Torna al gioco</button></div>
+<div id="grande" hidden><h2 id="gt">Mappa</h2><div class="riga"><canvas id="gm" width="600" height="600" aria-label="Mappa della città"></canvas><ul id="leg"></ul></div><button class="chiudi" id="gs">Cambia stile: pellicola / pixel</button><button class="chiudi" id="gc">Torna al gioco</button></div>
 <button class="z" id="zm">−</button><button class="z" id="zp">+</button>
 <div id="velo"><h1 id="vt">Artiglio</h1><p id="vp">Caricamento...</p><button id="vb" hidden></button><button id="vr" class="alt" hidden>Ricomincia da capo</button><button id="vg" class="alt" hidden></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -842,7 +845,34 @@ function disegnaCitta(c,strade,case_){
   for(const q of cose)if(!q.fatto)punto(c,q.p,'#ffe23f',2.3);
   const s=inAttesa();for(const a of alleati)punto(c,a.p,a===s?'#ffd23f':'#4ade80',a===s?3:1.8);
 }
+// griglia di 1 metro: con quadretti più larghi le mura sottili si attraversavano
+let meta_=null,sentiero=[],quando=0;
+function cercaStrada(da,a){
+  const N=140,R=250,chiuso=new Uint8Array(N*R),col=x=>clamp(Math.floor(x+70),0,N-1),rig=z=>clamp(Math.floor(z+70),0,R-1);
+  for(const m of muri){if(m.h<=1.5||m.y0>=2)continue;
+    for(let j=rig(m.z0);j<=rig(m.z1);j++)for(let i=col(m.x0);i<=col(m.x1);i++){const x=i-69.5,z=j-69.5;if(x>m.x0-.3&&x<m.x1+.3&&z>m.z0-.3&&z<m.z1+.3)chiuso[j*N+i]=1}}
+  const inizio=rig(da.z)*N+col(da.x),fine=rig(a.z)*N+col(a.x),prima=new Int32Array(N*R).fill(-1),coda=[inizio];prima[inizio]=inizio;let meglio=inizio,vicino=1e9;
+  for(let t=0;t<coda.length;t++){const c=coda[t],i=c%N,j=c/N|0,d=Math.hypot(i-fine%N,j-(fine/N|0));
+    if(d<vicino){vicino=d;meglio=c}if(c===fine)break;
+    for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=i+u,z=j+v,n=z*N+x;if(x<0||x>=N||z<0||z>=R||prima[n]>=0)continue;
+      // da un tetto si può uscire dalle case; per strada non si entra nei muri né si tagliano gli spigoli
+      if(!chiuso[c]&&(chiuso[n]||chiuso[j*N+x]||chiuso[z*N+i]))continue;prima[n]=c;coda.push(n)}}
+  const via=[{x:a.x,z:a.z}];for(let c=meglio;c!==inizio;c=prima[c])via.push({x:c%N-69.5,z:(c/N|0)-69.5});return via.reverse();
+}
+function disegnaSentiero(c,largo){
+  if(!meta_||!sentiero.length)return;c.strokeStyle='#ffd23f';c.lineWidth=largo;c.lineCap='round';c.setLineDash([.1,largo*2]);
+  c.beginPath();c.moveTo(eroe.p.x,eroe.p.z);for(const q of sentiero)c.lineTo(q.x,q.z);c.stroke();c.setLineDash([]);
+}
+function legenda(){
+  const voce=(colore,t)=>{const li=document.createElement('li'),i=document.createElement('i');i.style.background=colore;li.append(i,t);$('leg').append(li)};
+  $('leg').textContent='';
+  voce('#fff','Tu');voce('#ffd23f','Sentiero e persona da raggiungere');voce('#ffe23f','Obiettivo');voce('#4ade80','Amici');voce('#5cc8ff','Punti di vedetta');voce('#ff9a20','Forzieri');
+  for(const q of APERTE)if(vista(q.x,q.z))voce('#7a3b12',q.nome[0]+q.nome.slice(1).toLowerCase());
+  if(vista(CELLA.x,CELLA.z))voce('#c9b48a','Prigione');
+  for(const[n,x,z]of[['Piazza del Mercato',0,0],['Borgo del Levante',45,0],['Quartiere dei Conciatori',-45,0],['Rione delle Vigne',0,45],['Contrada della Rocca',0,-45]])if(vista(x,z))voce('#c9b48a',n);
+}
 function disegnaGrande(){
+  legenda();
   const c=$('gm').getContext('2d'),k=600/256;c.fillStyle='#000';c.fillRect(0,0,600,600);c.save();c.translate(300,300);c.scale(k,k);c.translate(0,-55);
   disegnaCitta(c,'#6b5a4a','#d8c3a0');
   c.fillStyle='#5cc8ff';for(const[x,z]of VEDETTE)c.fillRect(x-2,z-2,4,4);
@@ -850,7 +880,7 @@ function disegnaGrande(){
   c.font='700 3.4px Georgia';c.textAlign='center';c.lineWidth=.8;c.strokeStyle='#000';c.fillStyle='#ffe9b0';
   const scritta=(t,x,z)=>{c.strokeText(t,x,z);c.fillText(t,x,z)};
   for(const q of APERTE)if(vista(q.x,q.z))scritta(q.nome,q.x,q.z+1);scritta('PRIGIONE',CELLA.x,CELLA.z+1);
-  punto(c,eroe.p,'#fff',2);c.restore();
+  disegnaSentiero(c,1.6);punto(c,eroe.p,'#fff',2);c.restore();
   $('gt').textContent=`Mappa scoperta: ${Math.min(100,Math.round(viste.size/350*100))}%`;
 }
 finestra('map','gc','grande',disegnaGrande);
@@ -1975,6 +2005,8 @@ const mc=$('map').getContext('2d');
 function mappa(){
   mc.clearRect(0,0,220,220);mc.save();mc.beginPath();mc.arc(110,110,110,0,7);mc.clip();mc.translate(110,110);mc.rotate(yaw);mc.scale(3,3);mc.translate(-eroe.p.x,-eroe.p.z);
   disegnaCitta(mc,'#7a684f','#ffffff55');
+  if(meta_&&performance.now()-quando>500){quando=performance.now();sentiero=cercaStrada(eroe.p,meta_)}
+  disegnaSentiero(mc,1.2);
   for(const g of guardie)if(!g.morto&&(g.bersaglio||vista(g.p.x,g.p.z)))punto(mc,g.p,g.bersaglio?'#ff40ff':'#ff5040',g.bersaglio?2:1.3);
   mc.restore();const s=inAttesa();
   if(s){const dx=(s.p.x-eroe.p.x)*3,dz=(s.p.z-eroe.p.z)*3,c=Math.cos(yaw),n=Math.sin(yaw),x=c*dx-n*dz,y=n*dx+c*dz,k=Math.min(1,100/Math.hypot(x,y)||1);   // lontano: resta sul bordo
@@ -2106,6 +2138,7 @@ function passoGioco(dt){
   // scritte
   $('barra').style.width=clamp(eroe.vita/vitaMax()*100,0,100)+'%';const soldi=conMoneta(`● ${dati.monete}`);if(soldi!==soldiOra)$('soldi').innerHTML=soldiOra=soldi;
   const attende=inAttesa(),dove=avvista||aSella&&cavalli.find(h=>h.tipo==='soldato')?.p,mira=dove?{p:dove}:attende||cose.find(c=>!c.fatto)||guardie.find(g=>g.bersaglio&&!g.morto);
+  meta_=mira?.p||null;
   const metri=mira?` · ${Math.round(Math.hypot(mira.p.x-eroe.p.x,mira.p.z-eroe.p.z))} m`:'';
   const conto=ora().borse?` · borse ${eroe.borse}/${ora().borse}`:'';
   $('ob').textContent=storia!==null?`Il figlio del fabbro ${storia+1}/${STORIA.length} · ${STORIA[storia].nome}${metri}`:attende?`Vai a parlare con ${attende.nome}${metri}`:`${capitolo(missione)} · ${extra?`Secondaria ${(dati.sec||0)+1}/${NSEC} · `:''}${ora().nome}${metri}${scadenza?' ⏳ '+Math.ceil(scadenza)+' s':''}${conto}${eroe.seduto?' · SEDUTO (nascosto)':eroe.nascosto?' · NASCOSTO':eroe.folla?' · TRA LA GENTE':''}`;
