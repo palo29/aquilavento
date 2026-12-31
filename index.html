@@ -24,6 +24,7 @@ button{font:700 18px system-ui;padding:12px 30px;border-radius:30px;border:0;bac
 <h1>Aquilavento</h1>
 <label for="p">Password</label>
 <input id="p" type="password" autocomplete="current-password" autocapitalize="none" required>
+<label><input type="checkbox" style="width:auto" onchange="document.getElementById('p').type=this.checked?'text':'password'"> Mostra password</label>
 <button>Entra</button>
 <div id="m" role="status"></div>
 </form>
@@ -42,9 +43,9 @@ else leggiChiave().then(async k=>{if(k){await prova(k);await entra()}}).catch(()
 document.getElementById('f').onsubmit=async e=>{
   e.preventDefault();msg('Controllo…');
   try{
-    const sale=await(await fetch('sale.bin')).arrayBuffer(),base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('p').value.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+    const sale=await(await fetch('sale.bin')).arrayBuffer(),base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('p').value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join('-')),'PBKDF2',false,['deriveKey']);
     const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sale,iterations:600000},base,{name:'AES-GCM',length:256},false,['decrypt']);
-    try{await prova(k)}catch(x){return msg('Password sbagliata (o manca la connessione).')}
+    try{await prova(k)}catch(x){return msg(x.name==='OperationError'?'Password sbagliata.':'Manca la connessione: riprova.')}
     await salvaChiave(k);await entra();
   }catch(x){msg('Non riesco ad aprire il gioco: '+x.message)}
 };
