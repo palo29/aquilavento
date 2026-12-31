@@ -46,6 +46,8 @@ canvas{display:block}
 body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 #film img,#film video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;z-index:1}
 #film video:not(.va){visibility:hidden}
+#film.dialogo{position:fixed;inset:0;z-index:3}
+#film.dialogo img,#film.dialogo video{display:none}
 #film p b{display:block;color:#ffc56b;font-size:16px}
 #film p{position:fixed;left:0;right:0;bottom:11%;margin:0 auto;max-width:640px;padding:0 16px;text-align:center;font:19px Georgia,serif;text-shadow:0 2px 6px #000;z-index:3}
 #film p:not(:empty){width:fit-content;background:#000b;border-radius:12px;padding:6px 16px}
@@ -2246,7 +2248,7 @@ function regolaNitidezza(ms){
     else if(PC&&sole.shadow.mapSize.x>1024){sole.shadow.mapSize.set(1024,1024);sole.shadow.map?.dispose();sole.shadow.map=null}
   }
 }
-function ciclo(t){regolaNitidezza(t-prima);let resto=Math.min(.1,(t-prima)/1000||.016),tot=resto,dt;prima=t;do{dt=Math.min(.033,resto);resto-=dt;if(film)aggiornaFilm(dt);else if(gag)aggiornaGag(dt);else if(attivo){if(aquila)aggiornaAquila(dt);else if(fermoColpo>0)fermoColpo-=dt;else passoGioco(scena3?dt*(scena3.t/scena3.dura>.35&&scena3.t/scena3.dura<.65?.45:1):volo?dt*.3:dt)}}while(resto>.001);aggiornaVolo(tot);if(volo&&!film&&!gag&&!aquila&&!scena3)inquadraVolo(tot);else if(!film&&!gag&&!aquila)inquadra(tot);if(REALE)vivo(t);disegna(t);requestAnimationFrame(ciclo)}
+function ciclo(t){regolaNitidezza(t-prima);let resto=Math.min(.1,(t-prima)/1000||.016),tot=resto,dt;prima=t;do{dt=Math.min(.033,resto);resto-=dt;if(film)aggiornaFilm(dt);else if(gag)aggiornaGag(dt);else if(attivo){if(aquila)aggiornaAquila(dt);else if(fermoColpo>0)fermoColpo-=dt;else passoGioco(scena3?dt*(scena3.t/scena3.dura>.35&&scena3.t/scena3.dura<.65?.45:1):volo?dt*.3:dt)}}while(resto>.001);aggiornaVolo(tot);if(volo&&!film&&!gag&&!aquila&&!scena3)inquadraVolo(tot);else if(!film&&!gag&&!aquila)inquadra(tot);if(film?.righe)inquadraDialogo(tot);if(REALE)vivo(t);disegna(t);requestAnimationFrame(ciclo)}
 
 /* ---------- il filmato d'inizio: Leo torna da forestiero ---------- */
 const AUDIO_FILM=[[0,6,0,9.6],[9.8,7,0,15.6],[25.7,6,9.75,5.2]];   // [quando, file, da, quanto]
@@ -2285,7 +2287,7 @@ function aggiornaFilm(dt){
 }
 
 /* ---------- i dialoghi: una frase per tocco ---------- */
-const PARLA={Rosa:[8,6],Nina:[9,7],Bruno:[10,8],Tonio:[11,9],Elisa:[12,10]};   // [file voce, disegno]
+const PARLA={Rosa:8,Nina:9,Bruno:10,Tonio:11,Elisa:12};   // file della voce
 // per ogni missione: [inizio nel file, frase]..., fine
 const DIALOGHI=[
   [[0,'Sei tu… il figlio dell’Aquila.'],[2.8,'Prima di vendicarti devi reimparare la città.'],[6.1,'Sali in cima al campanile e guardala tutta.'],9.1],
@@ -2318,21 +2320,43 @@ const DIALOGHI=[
   [[0,'Sali sul campanile e suona.'],[2.2,'Quando suonano le campane, Castelvento si solleva.'],5.6],
   [[6.93,'La città è in piedi.'],[8.6,'Morvan è tornato in piazza con gli ultimi fedeli.'],[11.8,'Dieci anni: è ora.'],14.1]];
 function parla(){
-  const n=eroe.attesa,nome=chiParla(n),[voceN,disegno]=PARLA[nome];attivo=false;document.exitPointerLock?.();
-  film={righe:DIALOGHI[n],i:-1,voce:voceN,n,fonti:[]};apriQuadri(disegno);for(const q of quadri()){q.style.transform='';q.style.opacity=1}
-  const[titolo,,salta]=$('film').children;titolo.textContent='';film.nome=nome;
+  const n=eroe.attesa,nome=chiParla(n),a=inAttesa();attivo=false;document.exitPointerLock?.();
+  film={righe:DIALOGHI[n],i:-1,voce:PARLA[nome],n,fonti:[],chi:a,nome,prima:eroe.p.clone(),lato:1,tempo:0,dura:0};
+  document.body.classList.add('film');$('film').hidden=false;$('film').classList.add('dialogo');$('fasce').classList.add('on');rilascia();
+  // uno di fronte all'altro, a un passo; dalla parte dove la telecamera ci sta
+  let u=V(eroe.p.x-a.p.x,0,eroe.p.z-a.p.z);if(u.lengthSq()<.01)u.set(0,0,1);u.normalize();
+  for(let k=0;k<8;k++){const x=a.p.x+u.x*1.4,z=a.p.z+u.z*1.4;if(!dentro(x,a.p.y+1,z)&&!dentro(x+u.x,a.p.y+1.5,z+u.z))break;u.applyAxisAngle(V(0,1,0),Math.PI/4)}
+  eroe.p.set(a.p.x+u.x*1.4,a.p.y,a.p.z+u.z*1.4);film.u=u;
+  if(dentro(a.p.x+u.x*.7+u.z*2.6,a.p.y+1.5,a.p.z+u.z*.7-u.x*2.6))film.lato=-1;
+  a.dir=Math.atan2(-u.x,-u.z);eroe.dir=Math.atan2(u.x,u.z);
+  const[titolo,,salta]=$('film').children;titolo.textContent='';
   salta.onclick=e=>{e.stopPropagation();fineDialogo()};$('film').onclick=avanti;avanti();
+}
+// come nei giochi d'azione: di spalle, primo piano, di profilo; a ogni frase si cambia e si stringe piano
+function inquadraDialogo(dt){
+  const f=film,a=f.chi,t=(f.tempo+=dt);
+  P.g.visible=a.c.g.visible=true;P.lama.visible=a.c.lama.visible=vistaArma.visible=mira.visible=scia.visible=false;$('mirino').hidden=true;
+  P.g.position.copy(eroe.p);P.g.rotation.set(0,eroe.dir,0,'YXZ');a.c.g.position.copy(a.p);a.c.g.rotation.y=a.dir;
+  anima(P,dt,0,0,false,'');P.corpo.position.set(0,0,0);P.corpo.rotation.set(0,0,0);anima(a.c,dt,0,0,false,'');
+  if(t<f.dura){const g=Math.sin(t*3.1),mano=f.i%2?['Left',-1]:['Right',1];   // parla: gesticola e muove la testa
+    braccio(a.c,mano[0],[mano[1]*.4,-.85,-.35],[mano[1]*.15,-.1+.3*g,-1]);punta(a.c,'Neck','Head',Math.sin(t*1.3)*.1,1,-.1-.07*g);imita(a.c)}
+  const lui=a.c.osso.Head.getWorldPosition(new THREE.Vector3()),io=P.osso.Head.getWorldPosition(new THREE.Vector3()),u=f.u,l=V(u.z*f.lato,0,-u.x*f.lato);
+  const[da,verso,fov]=[[io.clone().addScaledVector(u,.9).addScaledVector(l,.65),lui,36],
+    [lui.clone().addScaledVector(u,1.35).addScaledVector(l,.55),lui,30],
+    [lui.clone().lerp(io,.5).addScaledVector(l,2.5).add(V(0,.55,0)),lui.clone().lerp(io,.5).add(V(0,-.2,0)),40]][f.i%3];
+  cam.position.copy(da);cam.lookAt(verso.clone().add(V(0,-.04,0)));cam.fov=fov-Math.min(t,6)*.5;cam.updateProjectionMatrix();
 }
 function avanti(){
   const f=film;for(const x of f.fonti.splice(0))try{x.stop()}catch(e){}
   if(++f.i>=f.righe.length-1)return fineDialogo();
   const[da,testo]=f.righe[f.i],dopo=f.righe[f.i+1],a=Array.isArray(dopo)?dopo[0]:dopo;
-  $('film').children[1].innerHTML=`<b>${f.nome}</b>${testo} ▸`;
+  $('film').children[1].innerHTML=`<b>${f.nome}</b>${testo} ▸`;f.tempo=0;f.dura=a-da;
   if(AC&&suoni[f.voce]){const x=AC.createBufferSource();x.buffer=suoni[f.voce];x.connect(uscita);x.start(0,da,a-da-.05);f.fonti.push(x)}
 }
 function fineDialogo(){
   const f=film;if(!f)return;film=null;for(const x of f.fonti)try{x.stop()}catch(e){}
-  chiudiQuadri();eroe.attesa=null;eroe.borse=0;MISSIONI[f.n].via();attivo=true;cattura();
+  document.body.classList.remove('film');$('film').hidden=true;$('film').classList.remove('dialogo');$('fasce').classList.remove('on');eroe.p.copy(f.prima);scatta=true;
+  eroe.attesa=null;eroe.borse=0;MISSIONI[f.n].via();attivo=true;cattura();
   dici(`${capitolo(f.n)} · ${MISSIONI[f.n].nome}`+(f.n?'':' — guadagna ● rubando ai passanti (💰, da dietro) e compra in bottega (🛒).'),5);
 }
 
