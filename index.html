@@ -123,7 +123,7 @@ const ambiente=t=>{const g=new THREE.PMREMGenerator(renderer);scena.environment=
 if(REALE)new THREE.RGBELoader(gestore).setDataType(THREE.UnsignedByteType).load('cielo_reale.hdr',ambiente);
 const cielo=carica.load(REALE?'cielo_reale.jpg':'cielo.jpg',REALE?undefined:ambiente);
 cielo.mapping=THREE.EquirectangularReflectionMapping;cielo.encoding=THREE.sRGBEncoding;scena.background=cielo;
-let uomo=null,forme={};const MODELLI={nina:'mora',bruno:'mercante',tonio:'ragazzo',elisa:'bionda',oste:'oste',fabbro:'fabbro',rosa:'rosa',viola:'viola',volpe:'leo',guardia:'guardia',capo:'capitano',boss:'capitano'},UOMINI=['mercante','ragazzo'],DONNE=['mora','bionda','caschetto','rosa','viola'],NOMI=['leo','guardia','capitano','oste','fabbro',...UOMINI,...DONNE];for(const n of NOMI)new THREE.GLTFLoader(gestore).load(n+'.glb',g=>g.scene.traverse(x=>{if(x.isMesh)forme[n]=x.geometry}));// le animazioni non devono ridare la misura alla testa del manichino, che rimpiccioliamo
+let uomo=null,forme={};const MODELLI={nina:'mora',bruno:'mercante',tonio:'ragazzo',elisa:'bionda',oste:'oste',fabbro:'fabbro',rosa:'rosa',viola:'viola',nonna:'nonna',volpe:'leo',guardia:'guardia',capo:'capitano',boss:'capitano'},UOMINI=['mercante','ragazzo'],DONNE=['mora','bionda','caschetto','rosa','viola','nonna'],NOMI=['leo','guardia','capitano','oste','fabbro',...UOMINI,...DONNE];for(const n of NOMI)new THREE.GLTFLoader(gestore).load(n+'.glb',g=>g.scene.traverse(x=>{if(x.isMesh)forme[n]=x.geometry}));// le animazioni non devono ridare la misura alla testa del manichino, che rimpiccioliamo
 // cavallo al galoppo: modello di mirada (ro.me), dagli esempi di three.js
 let destriero=null;new THREE.GLTFLoader(gestore).load('cavallo.glb',g=>{destriero={m:g.scene.getObjectByProperty('isMesh',true),a:g.animations[0]};
   // i colori del modello diventano chiaroscuro, così il manto lo scelgo io (criniera e zoccoli restano scuri)
@@ -1507,7 +1507,7 @@ const ALLEATI=[
   {nome:'Bruno',tipo:'bruno',da:15,posto:[-22.5,7],dove:'ai Conciatori',frase:'Ho affilato tutto. Vai, ti copro le spalle.'},
   {nome:'Tonio',tipo:'tonio',da:19,posto:[22.5,-7],dove:'nel Borgo del Levante',frase:'Le guardie hanno paura, Aquila. Si vede.'},
   {nome:'Elisa',tipo:'elisa',donna:true,da:27,posto:[-7.5,-22.5],dove:'verso la Rocca',frase:'Dieci anni ti ho aspettato. Ora non ti lascio solo.'}];
-const ROSA={nome:'Rosa',tipo:'popolano',donna:true,posto:[-3,6.5]};
+const ROSA={nome:'Rosa',tipo:'nonna',donna:true,posto:[-3,6.5]};
 let alleati=[];
 function nuovoAlleato(a,posto){
   const c=persona(0x6a4a30,0x3a2a1a,a.tipo,undefined,a.donna),nome=fumetto(a.nome),p=V(posto.x,0,posto.z);nome.position.set(0,2.2,0);nome.scale.multiplyScalar(.6);c.g.add(nome);
