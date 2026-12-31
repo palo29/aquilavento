@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icona.png"><link rel="manifest" href="manifest.webmanifest">
-<title>Aquilavento</title>
+<title>Artiglio</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#1b1430;color:#fff;font:600 15px system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -77,7 +77,7 @@ body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 <div id="neg" hidden><h2>Bottega di Castelvento</h2><div id="ns"></div><div id="lista"></div><button class="chiudi" id="nc">Torna al gioco</button></div>
 <div id="grande" hidden><h2 id="gt">Mappa</h2><canvas id="gm" width="600" height="600"></canvas><button class="chiudi" id="gs">Cambia stile: pellicola / pixel</button><button class="chiudi" id="gc">Torna al gioco</button></div>
 <button class="z" id="zm">−</button><button class="z" id="zp">+</button>
-<div id="velo"><h1 id="vt">Aquilavento</h1><p id="vp">Caricamento...</p><button id="vb" hidden></button><button id="vr" class="alt" hidden>Ricomincia da capo</button><button id="vg" class="alt" hidden></button></div>
+<div id="velo"><h1 id="vt">Artiglio</h1><p id="vp">Caricamento...</p><button id="vb" hidden></button><button id="vr" class="alt" hidden>Ricomincia da capo</button><button id="vg" class="alt" hidden></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
@@ -2247,7 +2247,7 @@ function aggiornaFilm(dt){
     if(AC&&suoni[n]){const x=AC.createBufferSource();x.buffer=suoni[n];x.connect(uscita);x.start(0,da,dura);f.fonti.push(x)}}
   const i=SCENE.findIndex(q=>t<q[0]),[fino,n,z0,z1,centro]=SCENE[i],inizio=i?SCENE[i-1][0]:0,k=(t-inizio)/(fino-inizio),opaco=Math.min(1,(t-inizio)*3,t>33?(33.8-t)*1.3:1);
   mostra(n);for(const q of quadri()){q.style.transformOrigin=centro;q.style.transform=`scale(${z0+(z1-z0)*k})`;q.style.opacity=opaco}
-  const riga=SCRITTE.filter(r=>t>=r[0]).pop()[1],titolo=t>=31?'Aquilavento':'',P_=$('film').children;
+  const riga=SCRITTE.filter(r=>t>=r[0]).pop()[1],titolo=t>=31?'Artiglio':'',P_=$('film').children;
   if(P_[1].textContent!==riga)P_[1].textContent=riga;if(P_[0].textContent!==titolo)P_[0].textContent=titolo;
 }
 
@@ -2451,7 +2451,7 @@ function avvio(d){
   if(!dati.nove){if(n>=6){n+=3;salva(n)}dati.nove=true;conserva()}   // il prologo è passato da 6 a 9
   n=clamp(n,0,MISSIONI.length-1);
   vesti();creaTesori();creaGente();creaPanche();creaArredo();creaNatura();prepara(n);requestAnimationFrame(ciclo);
-  velo('Aquilavento',n?`Sei alla missione ${n+1}.`:'Tetti, agguati e duelli in una città occupata. Sinistra: muoviti. Trascina: guarda. Due dita: zoom. 🎥 cambia visuale, 🛒 apre la bottega, tocca la mappa per ingrandirla. Sul computer: W A S D, Shift corri, Spazio salta, clic attacca, tasto destro para, C schiva.',n?'Continua':'Inizia',()=>dati.filmato?apriMissione(n):filmato(()=>apriMissione(n)),n>0,true);
+  velo('Artiglio',n?`Sei alla missione ${n+1}.`:'Tetti, agguati e duelli in una città occupata. Sinistra: muoviti. Trascina: guarda. Due dita: zoom. 🎥 cambia visuale, 🛒 apre la bottega, tocca la mappa per ingrandirla. Sul computer: W A S D, Shift corri, Spazio salta, clic attacca, tasto destro para, C schiva.',n?'Continua':'Inizia',()=>dati.filmato?apriMissione(n):filmato(()=>apriMissione(n)),n>0,true);
 }
 window.claude?.hot?.snapshot(()=>({m:missione}));
 gestore.onLoad=()=>window.claude?.hot?.ready?window.claude.hot.ready(avvio):avvio(window.claude?.hot?.data??{});
