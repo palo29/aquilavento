@@ -196,6 +196,16 @@ function appiglio(x,y,z,nx,nz,w,o={}){const a=Object.assign({x,y,z,nx,nz,w},o);a
   if(!a.muto){const ry=Math.atan2(nx,nz);fb(w*2,.17,.34,chiaro,x+nx*.16,y-.085,z+nz*.16,ry);
     for(const l of[-1,1])fb(.14,.2,.22,legnoScuro,x+nz*l*(w-.14)+nx*.1,y-.26,z-nx*l*(w-.14)+nz*.1,ry)}
   return a}
+// Cornici e travi continue su tutti e quattro i lati: si gira il palazzo sempre con le mani su qualcosa.
+// Le quote sono davanzali e architravi delle finestre, così non le tagliano.
+function cornici(x,z,w,d,h){
+  const ys=[2.15];for(let y=3,k=0;y<=h-.7;y+=k++%2?.9:1.2)ys.push(y);
+  if(h-ys[ys.length-1]>1.7)ys.push(h-1.1);
+  for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]]){const fx=x+nx*w/2,fz=z+nz*d/2,meta=(nx?d:w)/2;
+    ys.forEach((y,k)=>{appiglio(fx,y,fz,nx,nz,meta,k%2?{}:{muto:true});
+      if(!(k%2))fb(meta*2,.16,.3,legnoScuro,fx+nx*.14,y-.08,fz+nz*.14,Math.atan2(nx,nz));
+      for(let u=-meta+1.1;u<meta-.6;u+=1.1)fb(.14,.18,.24,legnoScuro,fx+nz*u+nx*.11,y-.24,fz-nx*u+nz*.11,Math.atan2(nx,nz))})}
+}
 // Case che si possono scalare (le altre hanno muri lisci).
 const SCALABILI=['15,0','0,-15','-15,0','0,15','30,15','-30,-15','-15,-30'];
 function solido(x,z,w,d,h,y0=0){muri.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2,h,y0})}
@@ -261,13 +271,13 @@ function casa(x,z,w,d,h){
     fb(w+.3,.14,.22,tetto,x,h+.06,z+l*(d/2+.02));fb(.22,.14,d+.3,tetto,x+l*(w/2+.02),h+.06,z)}
   const cx=x+w/2-1,cz=z+d/2-1;fb(.7,1.1,.7,muratura,cx,h+.55,cz);fb(.85,.14,.85,tetto,cx,h+1.17,cz);
   if(caso()<.5){fc(.35,.3,.6,legno,x-w/2+1,h+.3,z-d/2+1)}
-  const facce=SCALABILI.includes(x+','+z)?[[0,1],[0,-1],[1,0],[-1,0]].filter(([nx,nz])=>nx*-x+nz*-z>0||(x===0&&nz!==0)):[];
+  const facce=SCALABILI.includes(x+','+z)?[[0,1],[0,-1],[1,0],[-1,0]]:[];
   finestre(x,z,w,d,h,facce.map(f=>f.join(',')));
   for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]]){
     const fx=x+nx*w/2,fz=z+nz*d/2,largo=nx?d:w;
     appiglio(fx,h,fz,nx,nz,largo/2-.1,{tetto:true,muto:true});     // il bordo del tetto
-    if(facce.some(f=>f[0]===nx&&f[1]===nz)){let y=2.3,k=0;while(y<h-.3){appiglio(fx+nz*(k%2?.8:-.8),y,fz-nx*(k%2?.8:-.8),nx,nz,.6);if(y>=h-1.6)break;y=Math.min(y+1.25,h-1.1);k++}}
   }
+  if(facce.length)cornici(x,z,w,d,h);
   solido(x,z,w,d,h);
   // sulle altre case si sale dalle cornici delle finestre (una fila per lato); si prendono saltando
   if(!facce.length)for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]]){
@@ -299,16 +309,16 @@ for(const y of[7.6,13])for(const l of[-1,1]){fb(1.1,2,.1,vetro,TX,y,TZ+l*3.53);f
 for(const a of[-3,3])for(const b of[-3,3])fb(.6,3.2,.6,muratura,TX+a,17.6,TZ+b);
 fb(7,.4,7,muratura,TX,19.4,TZ);fisso(new THREE.ConeGeometry(5.3,4,4),tetto,TX,21.6,TZ,Math.PI/4);
 fisso(new THREE.SphereGeometry(.8,16,12),oro,TX,18.4,TZ);fc(.06,.06,1.6,oro,TX,24.3,TZ);
-// la scalata del campanile: faccia sud (dx = verso est), poi faccia est (dz = verso nord)
-const sud=(dx,y,w,o)=>appiglio(TX+dx,y,TZ+3.5,0,1,w,o),est=(dz,y,w,o)=>appiglio(TX+3.5,y,TZ-dz,1,0,w,o);
-sud(-1,2.3,.7);sud(0,3.55,.6);sud(0,5.17,3.6);sud(-2,6.5,.6);sud(-1,7.7,.6);sud(-2,8.95,.7);sud(1.6,8.95,.7);sud(.5,10.67,3.6);
-est(-2,11.8,.6);est(-.5,12.9,.6);est(1,13.9,.6);est(0,14.8,.6);est(0,16,3.4,{muto:true,tetto:true});
+// il campanile si scala da tutti i lati, come i palazzi
+cornici(TX,TZ,7,7,16);
+for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]])appiglio(TX+nx*3.5,16,TZ+nz*3.5,nx,nz,3.4,{muto:true,tetto:true});
 for(const[dx,y]of[[1.6,8.1],[2.6,3]])fisso(new THREE.PlaneGeometry(.55,1.1),ocra,TX+dx,y,TZ+3.55);
 // i pali del parkour: si salta dall'uno all'altro
 for(const[x,z,h]of[[-2.5,5.2,1.2],[0,6.3,2.3],[2.6,7,3.3]]){fc(.3,.36,h,legnoScuro,x,h/2,z,10);fc(.46,.46,.12,chiaro,x,h-.05,z,14);solido(x,z,.7,.7,h+.01);lanci.push({x,y:h+.01,z})}
 // torri di vedetta: si scalano da ogni lato e mostrano la mappa del quartiere
 for(const[x,z]of VEDETTE){fb(4.4,9,4.4,muratura,x,4.5,z);solido(x,z,4.4,4.4,9);fb(5,.35,5,chiaro,x,9.0,z);
-  for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]]){let k=0;for(const y of[2.3,3.55,4.8,6.05,7.3])appiglio(x+nx*2.2+nz*(k++%2?.7:-.7),y,z+nz*2.2-nx*(k%2?-.7:.7),nx,nz,.6);
+  cornici(x,z,4.4,4.4,9);
+  for(const[nx,nz]of[[0,1],[0,-1],[1,0],[-1,0]]){
     appiglio(x+nx*2.2,9,z+nz*2.2,nx,nz,2.1,{tetto:true,muto:true});fisso(new THREE.PlaneGeometry(.6,1.6),ocra,x+nx*2.24+nz*1.6,7.9,z+nz*2.24-nx*1.6,Math.atan2(nx,nz))}
   for(const a of[-2,2])for(const b of[-2,2])fb(.25,2,.25,legnoScuro,x+a,10,z+b);fisso(new THREE.ConeGeometry(3.6,2,4),tetto,x,12,z,Math.PI/4)}
 // mura di cinta e torri
@@ -1485,20 +1495,6 @@ function urti(p,r,passo=.45){let toccato=null;
   return toccato;
 }
 function suolo(p){let h=0;for(const m of muri)if(m.h<=p.y+.5&&p.x>m.x0-.25&&p.x<m.x1+.25&&p.z>m.z0-.25&&p.z<m.z1+.25)h=Math.max(h,m.h);return h}
-// Palazzi e torri con gli appigli di pietra si scalano per intero, su tutti i lati.
-for(const a of appigli)if(!a.tetto&&!a.finestra){const m=muri.find(m=>m.h>4&&Math.abs(a.x-clamp(a.x,m.x0,m.x1))<.06&&Math.abs(a.z-clamp(a.z,m.z0,m.z1))<.06);if(m)m.libero=true}
-const muroDi=a=>muri.find(m=>m.libero&&a.y<=m.h+.05&&Math.abs(a.x-clamp(a.x,m.x0,m.x1))<.06&&Math.abs(a.z-clamp(a.z,m.z0,m.z1))<.06);
-const mezzoLato=(m,nx)=>(nx?m.z1-m.z0:m.x1-m.x0)/2;
-function parete(m,nx,nz,y){return{m,nx,nz,y,x:(m.x0+m.x1)/2+nx*(m.x1-m.x0)/2,z:(m.z0+m.z1)/2+nz*(m.z1-m.z0)/2,w:mezzoLato(m,nx)+.05,libero:true,tetto:y>=m.h-.05}}
-// muoversi sulla parete: di lato (gira gli angoli), in su fino al tetto, in giù fino a terra
-function striscia(ix,du,dt){
-  const e=eroe,s=e.appeso,a=s.a,m=a.m,lim=a.w-.2,dr=Math.abs(ix)>.4?Math.sign(ix):0;
-  if(du>0&&a.y>=m.h)return scavalca();
-  if(du<0&&e.p.y-suolo(e.p)<.25)return molla(a.nx,0,a.nz);
-  s.t+=dr*1.7*dt;a.y=Math.min(m.h,a.y+du*1.6*dt);a.tetto=a.y>=m.h-.05;
-  if(Math.abs(s.t)>lim){const v=Math.sign(s.t),nx=a.nz*v,nz=v>0?-a.nx:a.nx,nuovo={a:parete(m,nx||0,nz||0,a.y),t:0};
-    nuovo.t=-v*(nuovo.a.w-.2);e.appeso=nuovo;e.mossa={da:e.p.clone(),a:appesoA(nuovo.a,nuovo.t),t:0,dur:.3,arco:0,presa:true};e.dir=Math.atan2(nuovo.a.nx,nuovo.a.nz)}
-  e.passo+=dt*5;const o=Math.sin(e.passo*1.4);P.sforzo=Math.abs(o)*.7;P.lato=o>0?1:-1;return true}
 const dentro=(x,y,z)=>muri.some(m=>y<m.h&&y>=m.y0&&x>m.x0&&x<m.x1&&z>m.z0&&z<m.z1);
 function vede(a,b){for(let k=1;k<12;k++){const t=k/12;if(dentro(a.x+(b.x-a.x)*t,a.y+1.6+(b.y-a.y)*t,a.z+(b.z-a.z)*t))return false}return true}
 
@@ -1567,8 +1563,7 @@ function vaiA(q,salto){
 }
 function scavalca(){const{a,t}=eroe.appeso,q=mani(a,t),fine=V(q.x-a.nx*.65,a.y,q.z-a.nz*.65);
   eroe.mossa={da:eroe.p.clone(),a:fine,t:0,dur:.6,arco:.45,fine:true,sopra:true};eroe.appeso=null;fruscio(.15,.25,500)}
-function aggrappa(a,t,da){const m=a.libero?a.m:!a.finestra&&muroDi(a);
-  if(m){const h=mani(a,t),f=parete(m,a.nx,a.nz,Math.min(m.h,a.y));t=(h.x-f.x)*f.nz-(h.z-f.z)*f.nx;a=f}
+function aggrappa(a,t,da){
   eroe.appeso={a,t:clamp(t,-Math.max(0,a.w-.2),Math.max(0,a.w-.2))};eroe.mossa={da:da||eroe.p.clone(),a:appesoA(a,eroe.appeso.t),t:0,dur:.16,arco:0};
   eroe.v.set(0,0,0);eroe.terra=false;eroe.guida=false;eroe.dir=Math.atan2(a.nx,a.nz);fruscio(.1,.25,500)}
 function molla(vx,vy,vz){eroe.appeso=null;eroe.mossa=null;eroe.v.set(vx,vy,vz);eroe.terra=false;eroe.molla=.35;eroe.quota=eroe.p.y}
@@ -1587,8 +1582,7 @@ function salta(){if(eroe.cavallo)return;
   if(eroe.mossa)return;
   if(eroe.appeso){
     const{a}=eroe.appeso,{ix,iy}=leggiLeva();
-    if(a.libero&&iy<-.35&&!a.tetto){a.y=Math.min(a.m.h,a.y+2);a.tetto=a.y>=a.m.h-.05;return vaiA(eroe.appeso,true)}
-    if(!a.libero&&Math.hypot(ix,iy)>.35){const q=cerca(ix,-iy,3.4);if(q)return vaiA(q,true)}
+    if(Math.hypot(ix,iy)>.35){const q=cerca(ix,-iy,3.4);if(q)return vaiA(q,true)}
     if(a.tetto&&iy<-.35)return scavalca();
     if(iy<.35){eroe.dir=Math.atan2(-a.nx,-a.nz);molla(a.nx*6,6,a.nz*6)}else molla(a.nx*1.5,0,a.nz*1.5);   // indietro salta, giù si lascia
     return;
@@ -1789,8 +1783,7 @@ function aggiornaEroe(dt){
     if(m.t>=1){e.mossa=null;if(m.fede){fruscio(.7,.8,900);dici('Salto della fede!',1.6);scintille(V(e.p.x,1.2,e.p.z),paglia,24)}if(m.fine){e.terra=true;e.quota=e.p.y;e.v.y=0;if(e.buffer>0){e.buffer=0;salta()}}}
   }else if(e.appeso){
     const s=e.appeso,a=s.a;modo='appeso';P.sforzo=0;e.dir=Math.atan2(a.nx,a.nz);
-    if(forza>.4&&a.libero){if(striscia(ix,Math.abs(iy)>.4?-Math.sign(iy):0,dt))modo='su'}
-    else if(forza>.4){
+    if(forza>.4){
       const lim=Math.max(0,a.w-.2),dr=Math.abs(ix)>.4?Math.sign(ix):0,du=Math.abs(iy)>.4?-Math.sign(iy):0;
       if(!du&&dr&&(s.t+dr*.05)<=lim&&(s.t+dr*.05)>=-lim){s.t=clamp(s.t+dr*1.6*dt,-lim,lim);modo='su';e.passo+=dt*5;const o=Math.sin(e.passo*1.4);P.sforzo=Math.abs(o)*.55;P.lato=o>0?1:-1}
       else if(dr||du){const q=cerca(ix,-iy,1.75);if(q)vaiA(q);else if(du>0&&a.tetto)scavalca();else if(du<0&&e.p.y-suolo(e.p)<1)molla(a.nx,0,a.nz);
@@ -1809,8 +1802,7 @@ function aggiornaEroe(dt){
     if(t&&!e.cavallo&&e.terra&&forza>.5&&!e.guida&&e.schiva<=0&&-(mx*t.nx+mz*t.nz)/forza>.7){const alto=t.m.h-e.p.y;if(alto>.3&&alto<1.35&&t.m.y0<=e.p.y+.1)return ostacolo(t)}
     // presa: in aria verso un appiglio, oppure da terra spingendo contro il primo appiglio
     if(e.molla<=0&&!e.guida&&!e.cavallo){const fx=-Math.sin(e.dir),fz=-Math.cos(e.dir);
-      if(e.terra&&t&&t.m.libero&&forza>.5&&-(mx*t.nx+mz*t.nz)/forza>.7&&e.p.y+2.3<t.m.h){const f=parete(t.m,t.nx,t.nz,e.p.y+2.3);aggrappa(f,(e.p.x-f.x)*f.nz-(e.p.z-f.z)*f.nx)}
-      else for(const a of appigli){
+      for(const a of appigli){
         if(e.terra&&(a.tetto||a.finestra||!(t&&forza>.5&&-(mx*a.nx+mz*a.nz)>.45)))continue;
         if(!e.terra&&e.v.y>3.5)break;
         const fuori=(e.p.x-a.x)*a.nx+(e.p.z-a.z)*a.nz,u=(e.p.x-a.x)*a.nz-(e.p.z-a.z)*a.nx,alto=a.y-e.p.y;
