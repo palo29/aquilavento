@@ -10,10 +10,12 @@ canvas{display:block}
 #c{position:fixed;inset:0;width:100%;height:100%}
 .hud{position:fixed;pointer-events:none;text-shadow:0 2px 4px #000}
 #ob{left:12px;top:10px;max-width:60%}
-#vita{left:12px;top:56px;width:170px;height:12px;background:#0008;border:1px solid #fff6;border-radius:7px;overflow:hidden}
-#vita i{display:block;height:100%;background:linear-gradient(#f4f8fb,#b9c8d4)}
-#vita::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 15px,#0009 15px 17px)}
-#vita{position:fixed}
+#vita,#fiato{position:fixed;left:34px;top:56px;width:150px;height:13px;background:#1a0a0acc;border:2px solid #d9a441;border-radius:8px;box-shadow:0 2px 6px #000a}
+#vita i,#fiato i{display:block;height:100%;border-radius:6px;background:linear-gradient(#ff8a70,#d62f22 50%,#8f1810)}
+#vita::before{content:'❤';position:absolute;left:-23px;top:-4px;font:19px system-ui;color:#ff4d40}
+#vita::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 16px,#0006 16px 18px)}
+#vita.poca i{animation:poca .6s infinite alternate}@keyframes poca{to{filter:brightness(1.9)}}
+#fiato{top:76px;height:6px}#fiato i{background:linear-gradient(#ffe9a0,#e8a91c)}#fiato.sfinito i{filter:grayscale(1)}
 #map{right:8px;top:8px;width:78px;height:78px;border-radius:50%;background:#0008;border:2px solid #fff5}
 #msg{left:0;right:0;top:24%;text-align:center;font-size:22px;padding:0 20px}
 #leva{position:fixed;left:24px;bottom:28px;width:120px;height:120px;border-radius:50%;background:#0005;border:2px solid #fff6}
@@ -28,7 +30,7 @@ canvas{display:block}
 .z{position:fixed;top:8px;width:44px;height:44px;border-radius:50%;background:#0007;border:2px solid #fff8;color:#fff;font:20px system-ui;touch-action:none;padding:0}
 #bE{right:140px;top:54px}#bQ{right:186px;top:54px}body.volo .t,body.volo #occhio~.hud#azione{display:none}#bC{right:94px;top:54px}#bO{right:94px}#bN{right:140px}#bV{right:186px}#zp{right:232px}#zm{right:278px}
 #bX{right:232px;top:54px}
-#soldi{left:12px;top:76px;color:#ffd76a;font-size:17px}
+#soldi{left:12px;top:88px;color:#ffd76a;font-size:17px}
 #map{pointer-events:auto}
 #mirino{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fffa;pointer-events:none}
 #neg,#grande{position:fixed;inset:0;background:#120c24f2;z-index:4;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow-y:auto;touch-action:pan-y}
@@ -68,13 +70,13 @@ body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 #occhio{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #aiuto,#azione{display:none}
 @media (hover:hover) and (pointer:fine){#aiuto{display:block;left:12px;bottom:8px;font-size:12px;opacity:.8}#azione{display:block;left:0;right:0;bottom:64px;text-align:center;font-size:22px}}
-@media(orientation:portrait){#ob{max-width:148px;font-size:12px}#vita{top:64px;width:150px}#soldi{top:84px}#leva{left:8px}#bV{right:94px;top:100px}#zp{right:140px;top:100px}#zm{right:186px;top:100px}#bX{right:auto;left:12px;top:108px}}
+@media(orientation:portrait){#ob{max-width:148px;font-size:12px}#vita{top:64px;width:128px}#fiato{top:84px;width:128px}#soldi{top:96px}#leva{left:8px}#bV{right:94px;top:100px}#zp{right:140px;top:100px}#zm{right:186px;top:100px}#bX{right:auto;left:12px;top:120px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><canvas id="occhio" hidden></canvas>
 <div class="hud" id="ob"></div>
-<div class="hud" id="vita"><i id="barra"></i></div>
+<div class="hud" id="vita"><i id="barra"></i></div><div class="hud" id="fiato"><i></i></div>
 <canvas class="hud" id="map" width="220" height="220"></canvas>
 <div class="hud" id="msg"></div><div class="hud" id="aiuto">WASD muovi · Shift corri · Spazio salta · Clic attacca · Destro para · Q coltello · C schiva · V visuale · E occhio · X aquila · T capitolo · vicino a un cavallo, clic per montare e per scendere · cavallo di mirada (ro.me) · G salto della fede · H cappuccio · B bottega · M mappa · P stile · Esc pausa</div><div class="hud" id="azione"></div>
 <div id="leva"><div id="pomo"></div></div>
@@ -1533,7 +1535,7 @@ function aggiornaAlleato(a,dt){
 }
 function pulisci(){for(const h of cavalli)if(h.tipo!=='stalla')scena.remove(h.g);cavalli=cavalli.filter(h=>h.tipo==='stalla');eroe.cavallo=null;storia=null;eroe.aiutato=new Set();fase=0;avvista=null;aSella=false;scadenza=0;for(const a of alleati)scena.remove(a.c.g);alleati=[];for(const g of guardie)scena.remove(g.c.g);for(const c of cose)scena.remove(c.g);guardie=[];cose=[]}
 function prepara(n,attesa,dalCapitolo){
-  eroe.attesa=attesa?n:null;pulisci();if(!cavalli.length){cavallo(-12,9,.6,'stalla');cavallo(-14.5,9,.4,'stalla',0xcfc8bc);cavallo(-26,118,-1.6,'stalla',0x4a2f1c)}missione=n;chiudiPorta(false);scassi=0;eroe.p.set(7.7,0,1);eroe.v.set(0,0,0);eroe.vita=vitaMax();eroe.quota=0;eroe.schiva=eroe.contro=eroe.combo=0;scena3=null;$('fasce').classList.remove('on');eroe.appeso=eroe.mossa=null;eroe.guida=false;lente=0;yaw=0;scatta=true;
+  eroe.attesa=attesa?n:null;pulisci();if(!cavalli.length){cavallo(-12,9,.6,'stalla');cavallo(-14.5,9,.4,'stalla',0xcfc8bc);cavallo(-26,118,-1.6,'stalla',0x4a2f1c)}missione=n;chiudiPorta(false);scassi=0;eroe.p.set(7.7,0,1);eroe.v.set(0,0,0);eroe.vita=vitaMax();eroe.fiato=1;eroe.sfinito=false;eroe.quota=0;eroe.schiva=eroe.contro=eroe.combo=0;scena3=null;$('fasce').classList.remove('on');eroe.appeso=eroe.mossa=null;eroe.guida=false;lente=0;yaw=0;scatta=true;
   // ronde per le strade, sempre presenti
   guardia(-22.5,-20,{x2:-22.5,z2:20});guardia(22.5,18,{x2:22.5,z2:-2});guardia(-18,-7.5,{x2:-6,z2:-7.5});
   for(const[x,z]of[[-37.5,-20],[37.5,20],[20,37.5],[-20,-37.5],[52.5,-30],[-52.5,30]])guardia(x,z,Math.abs(x)>Math.abs(z)?{x2:x,z2:-z}:{x2:-x,z2:z});
@@ -1892,7 +1894,9 @@ function aggiornaEroe(dt){
   }else{
     e.coyote=e.terra?.13:e.coyote-dt;e.atterra-=dt;
     e.spinta=Math.hypot(leva.x,leva.y)>.97?(e.spinta||0)+dt:0;   // sul telefono: levetta tutta spinta = scatto
-    e.corsa=forza>.5&&!e.para&&!!(tasti.ShiftLeft||tasti.ShiftRight||e.spinta>.5);
+    e.corsa=forza>.5&&!e.para&&(!!e.cavallo||!e.sfinito)&&!!(tasti.ShiftLeft||tasti.ShiftRight||e.spinta>.5);
+    // il fiato dura 8 s di corsa e torna in 4; finito, si riparte da un terzo
+    if(!e.cavallo){e.fiato=clamp((e.fiato??1)+(e.corsa?-dt/8:dt/4),0,1);if(!e.fiato)e.sfinito=true;else if(e.fiato>.33)e.sfinito=false}
     const v=suPalo()?0:e.cavallo?(e.corsa?11:7):(e.para?2:e.corsa?7.2:4.6),k=1-Math.exp(-dt*(e.terra?14:4));
     if(!e.guida&&e.schiva<=0){e.v.x+=(mx*v-e.v.x)*k;e.v.z+=(mz*v-e.v.z)*k}e.v.y-=20*dt;
     e.p.addScaledVector(e.v,dt);
@@ -2141,7 +2145,7 @@ function passoGioco(dt){
   if(eroe.vita<=0)arresto();
   if(!porta.visible&&!inCella()&&Math.hypot(eroe.p.x-39,eroe.p.z-37.5)>7)chiudiPorta(false);
   // scritte
-  $('barra').style.width=clamp(eroe.vita/vitaMax()*100,0,100)+'%';const soldi=conMoneta(`● ${dati.monete}`);if(soldi!==soldiOra)$('soldi').innerHTML=soldiOra=soldi;
+  $('barra').style.width=clamp(eroe.vita/vitaMax()*100,0,100)+'%';$('vita').classList.toggle('poca',eroe.vita<vitaMax()*.3);$('fiato').firstChild.style.width=(eroe.fiato??1)*100+'%';$('fiato').classList.toggle('sfinito',!!eroe.sfinito);const soldi=conMoneta(`● ${dati.monete}`);if(soldi!==soldiOra)$('soldi').innerHTML=soldiOra=soldi;
   const attende=inAttesa(),dove=avvista||aSella&&cavalli.find(h=>h.tipo==='soldato')?.p,mira=dove?{p:dove}:attende||cose.find(c=>!c.fatto)||guardie.find(g=>g.bersaglio&&!g.morto);
   meta_=mira?.p||null;
   const metri=mira?` · ${Math.round(Math.hypot(mira.p.x-eroe.p.x,mira.p.z-eroe.p.z))} m`:'';
