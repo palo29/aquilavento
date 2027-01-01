@@ -25,8 +25,9 @@ canvas{display:block}
 #bR{right:170px;bottom:14px}
 #bP{right:100px;bottom:82px}
 #bK{right:170px;bottom:82px}#bK small{position:absolute;right:2px;bottom:0;font:700 13px system-ui}
-.z{position:fixed;top:8px;width:40px;height:40px;border-radius:50%;background:#0007;border:2px solid #fff8;color:#fff;font:20px system-ui;touch-action:none;padding:0}
+.z{position:fixed;top:8px;width:44px;height:44px;border-radius:50%;background:#0007;border:2px solid #fff8;color:#fff;font:20px system-ui;touch-action:none;padding:0}
 #bE{right:140px;top:54px}#bQ{right:186px;top:54px}body.volo .t,body.volo #occhio~.hud#azione{display:none}#bC{right:94px;top:54px}#bO{right:94px}#bN{right:140px}#bV{right:186px}#zp{right:232px}#zm{right:278px}
+#bX{right:232px;top:54px}
 #soldi{left:12px;top:76px;color:#ffd76a;font-size:17px}
 #map{pointer-events:auto}
 #mirino{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fffa;pointer-events:none}
@@ -67,6 +68,7 @@ body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 #occhio{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #aiuto,#azione{display:none}
 @media (hover:hover) and (pointer:fine){#aiuto{display:block;left:12px;bottom:8px;font-size:12px;opacity:.8}#azione{display:block;left:0;right:0;bottom:64px;text-align:center;font-size:22px}}
+@media(orientation:portrait){#ob{max-width:148px;font-size:12px}#vita{top:64px;width:150px}#soldi{top:84px}#leva{left:8px}#bV{right:94px;top:100px}#zp{right:140px;top:100px}#zm{right:186px;top:100px}#bX{right:auto;left:12px;top:108px}}
 </style>
 </head>
 <body>
@@ -78,7 +80,7 @@ body.film>*:not(#c):not(#fasce):not(#film){visibility:hidden}
 <div id="leva"><div id="pomo"></div></div>
 <button class="t" id="bA" aria-label="Attacca">🗡️</button><button class="t" id="bS" aria-label="Salta">⏫</button><button class="t" id="bF" aria-label="Salto della fede" hidden>🍂</button><button class="t" id="bP" aria-label="Para">🛡️</button>
 <div class="hud" id="soldi"></div><div id="mirino" hidden></div><div id="fasce"><i></i><i></i></div><div id="film" hidden><h1></h1><p></p><button>Salta ⏭</button><img alt=""><video muted playsinline preload="auto"></video></div>
-<button class="z" id="bV" aria-label="Cambia visuale">🎥</button><button class="z" id="bO" aria-label="Vista dell’aquila">👁</button><button class="z" id="bN">🛒</button><button class="z" id="bQ" aria-label="Capitolo dei due amici" hidden>📜</button><button class="z" id="bE" aria-label="Vola con l’aquila">🦅</button><button class="z" id="bC" aria-label="Cappuccio">🎭</button><button class="t" id="bR" aria-label="Schiva">💨</button><button class="t" id="bK" aria-label="Lancia coltello">🔪</button>
+<button class="z" id="bX" aria-label="Pausa">⏸</button><button class="z" id="bV" aria-label="Cambia visuale">🎥</button><button class="z" id="bO" aria-label="Vista dell’aquila">👁</button><button class="z" id="bN">🛒</button><button class="z" id="bQ" aria-label="Capitolo dei due amici" hidden>📜</button><button class="z" id="bE" aria-label="Vola con l’aquila">🦅</button><button class="z" id="bC" aria-label="Cappuccio">🎭</button><button class="t" id="bR" aria-label="Schiva">💨</button><button class="t" id="bK" aria-label="Lancia coltello">🔪</button>
 <div id="neg" hidden><h2>Bottega di Castelvento</h2><div id="ns"></div><div id="lista"></div><button class="chiudi" id="nc">Torna al gioco</button></div>
 <div id="grande" hidden><h2 id="gt">Mappa</h2><div class="riga"><canvas id="gm" width="600" height="600" aria-label="Mappa della città"></canvas><ul id="leg"></ul></div><button class="chiudi" id="gs">Cambia stile: pellicola / pixel</button><button class="chiudi" id="gc">Torna al gioco</button></div>
 <button class="z" id="zm">−</button><button class="z" id="zp">+</button>
@@ -1606,13 +1608,14 @@ addEventListener('pointermove',e=>{if(e.pointerId===dLeva)muoviLeva(e);else{cons
 const lascia=e=>{dita.delete(e.pointerId);if(e.pointerId===dLeva){dLeva=null;leva.x=leva.y=0;$('pomo').style.transform=''}if(e.pointerId===dVista)dVista=null};
 addEventListener('pointerup',lascia);addEventListener('pointercancel',lascia);
 const premi=(id,f,su)=>{$(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});if(su)for(const t of['pointerup','pointercancel','pointerleave'])$(id).addEventListener(t,su)};
-premi('bA',()=>attacca());premi('bS',()=>salta());premi('bF',()=>tuffo());premi('bR',()=>schiva());premi('bK',()=>coltello());premi('bV',()=>cambiaVista());premi('bO',()=>cambiaOcchio());premi('bE',()=>vola());premi('bQ',()=>apriStoria());premi('bC',()=>cambiaCappuccio());premi('bP',()=>para(true),()=>para(false));
-addEventListener('keydown',e=>{if(film&&(e.code==='Enter'||e.code==='Space'))return film.righe?avanti():fineFilm();if(!attivo)return;tasti[e.code]=true;if(e.repeat)return;if(e.code==='KeyX')return vola();if(e.code==='KeyT')return apriStoria();if(aquila)return;if(e.code==='Space'){e.preventDefault();salta()}if(e.code==='KeyH')cambiaCappuccio();if(e.code==='KeyG')tuffo();if(e.code==='KeyJ'||e.code==='KeyF')attacca();if(e.code==='KeyK')para(true);if(e.code==='KeyQ')coltello();if(e.code==='KeyL'||e.code==='KeyC')schiva();if(e.code==='KeyV')cambiaVista();if(e.code==='KeyE')cambiaOcchio();if(e.code==='KeyP')cambiaStile();
+premi('bX',pausa);premi('bA',()=>attacca());premi('bS',()=>salta());premi('bF',()=>tuffo());premi('bR',()=>schiva());premi('bK',()=>coltello());premi('bV',()=>cambiaVista());premi('bO',()=>cambiaOcchio());premi('bE',()=>vola());premi('bQ',()=>apriStoria());premi('bC',()=>cambiaCappuccio());premi('bP',()=>para(true),()=>para(false));
+addEventListener('keydown',e=>{if(film&&(e.code==='Enter'||e.code==='Space'))return film.righe?avanti():fineFilm();if(!attivo)return;if(e.code==='Escape')return pausa();tasti[e.code]=true;if(e.repeat)return;if(e.code==='KeyX')return vola();if(e.code==='KeyT')return apriStoria();if(aquila)return;if(e.code==='Space'){e.preventDefault();salta()}if(e.code==='KeyH')cambiaCappuccio();if(e.code==='KeyG')tuffo();if(e.code==='KeyJ'||e.code==='KeyF')attacca();if(e.code==='KeyK')para(true);if(e.code==='KeyQ')coltello();if(e.code==='KeyL'||e.code==='KeyC')schiva();if(e.code==='KeyV')cambiaVista();if(e.code==='KeyE')cambiaOcchio();if(e.code==='KeyP')cambiaStile();
   if(e.code==='KeyB'||e.code==='KeyM'){document.exitPointerLock?.();$(e.code==='KeyB'?'bN':'map').click()}});
 // mouse: un clic "cattura" il puntatore; se la pagina non lo permette, si trascina per guardare e il clic attacca
 let senzaPresa=!$('c').requestPointerLock,giu=null;
 document.addEventListener('pointerlockerror',()=>senzaPresa=true);
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&attivo)velo('Pausa',$('aiuto').textContent,'Riprendi',()=>{attivo=true;cattura()})});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&attivo)pausa()});
+function pausa(){if(!attivo)return;velo('Pausa',$('aiuto').textContent,'Riprendi',()=>{attivo=true});document.exitPointerLock?.()}
 function cattura(){if(!PC||senzaPresa||document.pointerLockElement)return;try{$('c').requestPointerLock()?.catch?.(()=>senzaPresa=true)}catch(e){senzaPresa=true}}
 $('c').addEventListener('mousedown',e=>{if(!attivo||e.button!==0||!PC)return;if(document.pointerLockElement)return attacca();giu={x:e.clientX,y:e.clientY};cattura()});
 addEventListener('mouseup',e=>{if(e.button===0&&giu&&senzaPresa&&Math.hypot(e.clientX-giu.x,e.clientY-giu.y)<6)attacca();giu=null});
