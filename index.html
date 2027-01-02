@@ -688,6 +688,7 @@ function anima(c,dt,vel,attacco,para,modo,fase){
     else if(c.stile===2){braccio(c,'Right',[.2,1-1.7*t,.1-1.1*t],[0,1-1.9*t,.1-1.2*t]);braccio(c,'Left',[-.2,1-1.7*t,.1-1.1*t],[.3,1-1.9*t,-.2-t])} // colpo pesante a due mani
     else braccio(c,'Right',[.7-t,.7-1.1*t,.3-1.3*t],[.2-1.1*t,1-1.5*t,-.1-.9*t]);}
   if(para){braccio(c,'Right',[.35,-.45,-.8],[-.8,.55,-.3]);braccio(c,'Left',[-.3,-.6,-.7],[.6,.4,-.6])}
+  if(c.furto>0){c.furto-=dt;braccio(c,'Right',[.25,-.75,-.6],[-.15,-.25,-1])}
   if(c===P){const f=dt?Math.min(1,dt*16):1;
     if(!c.morbido)c.morbido=Object.values(c.osso).map(o=>({osso:o,grezzo:o.quaternion.clone(),visto:o.quaternion.clone()}));
     else for(const m of c.morbido){m.grezzo.copy(m.osso.quaternion);m.visto.slerp(m.grezzo,f);m.osso.quaternion.copy(m.visto)}}
@@ -783,7 +784,7 @@ function aggiornaAmbiente(dt){
 let P=null;
 const eroe={p:V(7.7,0,1),v:V(),dir:0,vita:100,terra:true,schiva:0,paraT:0,combo:0,comboT:0,contro:0,appeso:null,mossa:null,guida:false,molla:0,att:0,cd:0,para:false,passo:0,quota:0,quiete:0,nascosto:false};
 let scatta=true,guardie=[],cose=[],missione=0,attivo=false,tempoMsg=0,yaw=0,pitch=.32;
-const salva=n=>{try{localStorage.setItem('volpe',n)}catch(e){}};
+const salva=n=>{if(!n){delete dati.posto;conserva()}try{localStorage.setItem('volpe',n)}catch(e){}};
 const letta=()=>{try{return +localStorage.getItem('volpe')||0}catch(e){return 0}};
 function dici(t,s=3){$('msg').innerHTML=conMoneta(t);tempoMsg=s}
 const ARMI={spada:{n:'Spada',d:'Equilibrata',c:0,danno:1,cd:.4},pugnali:{n:'Pugnali gemelli',d:'Velocissimi',c:120,danno:1,cd:.24},ascia:{n:'Ascia da guerra',d:'Lenta, ma spezza la guardia',c:220,danno:2,cd:.65,spezza:true},oro:{n:'Lama d’oro',d:'La più forte e veloce',c:500,danno:2,cd:.34,spezza:true}};
@@ -1311,7 +1312,7 @@ const passante=()=>guardie.some(g=>!g.morto&&g.p.distanceTo(eroe.p)<4)?null:gent
 const dietro=g=>((eroe.p.x-g.p.x)*-Math.sin(g.dir)+(eroe.p.z-g.p.z)*-Math.cos(g.dir))/(g.p.distanceTo(eroe.p)||1)<-.5;
 const testimone=g=>gente.some(q=>{const d=q.p.distanceTo(eroe.p);return q!==g&&d<4&&((eroe.p.x-q.p.x)*-Math.sin(q.dir)+(eroe.p.z-q.p.z)*-Math.cos(q.dir))/(d||1)>.7&&vede(q.p,eroe.p)});
 function ruba(g){
-  g.derubato=true;eroe.att=.35;eroe.dir=Math.atan2(-(g.p.x-eroe.p.x),-(g.p.z-eroe.p.z));
+  g.derubato=true;P.furto=.5;eroe.cd=1;eroe.dir=Math.atan2(-(g.p.x-eroe.p.x),-(g.p.z-eroe.p.z));
   eroe.coperto=12;eroe.tolto=false;
   const perche=!dietro(g)?'Ti ha visto!':g.allerta>0?'Stava in guardia!':Math.hypot(eroe.v.x,eroe.v.z)>4?'Ti ha sentito arrivare!':testimone(g)?'Qualcuno ti ha visto!':Math.random()<.3?'Se n’è accorto!':'';
   for(const q of gente)if(q.p.distanceTo(eroe.p)<9)q.allerta=perche?45:20;   // dopo un furto lì attorno si tengono la borsa stretta
@@ -1519,13 +1520,14 @@ const ALLEATI=[
   {nome:'Elisa',tipo:'elisa',donna:true,da:27,posto:[-7.5,-22.5],dove:'verso la Rocca',frase:'Dieci anni ti ho aspettato. Ora non ti lascio solo.'}];
 const ROSA={nome:'Rosa',tipo:'nonna',donna:true,posto:[-3,6.5]};
 let alleati=[];
+const RITROVI=[[-3,6.5],[22.5,13],[-22.5,-13],[13,22.5],[-13,-22.5],[37.5,8],[-8,37.5],[-37.5,-8],[8,-37.5]];
 function nuovoAlleato(a,posto){
   const c=persona(0x6a4a30,0x3a2a1a,a.tipo,undefined,a.donna),nome=fumetto(a.nome),p=V(posto.x,0,posto.z);nome.position.set(0,2.2,0);nome.scale.multiplyScalar(.6);c.g.add(nome);
   c.g.position.copy(p);return{...a,c,p,casa:p.clone(),dir:0,cd:0,colpia:0,dato:!a.frase};
 }
 function creaAlleati(n){
   alleati=[...ALLEATI.filter(a=>n>=a.da),...n<ALLEATI[0].da?[ROSA]:[]].map((a,i)=>{
-    const[x,z]=n===MISSIONI.length-1?[(i-1.5)*3,8]:a.posto;return nuovoAlleato(a,V(x,0,z))});   // per lo scontro finale vengono tutti in piazza
+    const[x,z]=n===MISSIONI.length-1?[(i-1.5)*3,8]:a.nome===chiParla(n)?RITROVI[n%RITROVI.length]:a.posto;return nuovoAlleato(a,V(x,0,z))});   // per lo scontro finale vengono tutti in piazza
 }
 function aggiornaAlleato(a,dt){
   const vicinoLeo=a.p.distanceTo(eroe.p);a.c.g.visible=vicinoLeo<45;a.cd-=dt;a.colpia-=dt;
@@ -1541,7 +1543,7 @@ function aggiornaAlleato(a,dt){
 }
 function pulisci(){for(const h of cavalli)if(h.tipo!=='stalla')scena.remove(h.g);cavalli=cavalli.filter(h=>h.tipo==='stalla');eroe.cavallo=null;storia=null;eroe.aiutato=new Set();fase=0;avvista=null;aSella=false;scadenza=0;for(const a of alleati)scena.remove(a.c.g);alleati=[];for(const g of guardie)scena.remove(g.c.g);for(const c of cose)scena.remove(c.g);guardie=[];cose=[]}
 function prepara(n,attesa,dalCapitolo){
-  eroe.attesa=attesa?n:null;pulisci();if(!cavalli.length){cavallo(-12,9,.6,'stalla');cavallo(-14.5,9,.4,'stalla',0xcfc8bc);cavallo(-26,118,-1.6,'stalla',0x4a2f1c)}missione=n;chiudiPorta(false);scassi=0;eroe.p.set(7.7,0,1);eroe.v.set(0,0,0);eroe.vita=vitaMax();eroe.fiato=1;eroe.sfinito=false;eroe.quota=0;eroe.schiva=eroe.contro=eroe.combo=0;scena3=null;$('fasce').classList.remove('on');eroe.appeso=eroe.mossa=null;eroe.guida=false;lente=0;yaw=0;scatta=true;
+  eroe.attesa=attesa?n:null;pulisci();if(!cavalli.length){cavallo(-12,9,.6,'stalla');cavallo(-14.5,9,.4,'stalla',0xcfc8bc);cavallo(-26,118,-1.6,'stalla',0x4a2f1c)}missione=n;chiudiPorta(false);scassi=0;eroe.p.set(...dati.posto||[7.7,0,1]);eroe.v.set(0,0,0);eroe.vita=vitaMax();eroe.fiato=1;eroe.sfinito=false;eroe.quota=eroe.p.y;eroe.schiva=eroe.contro=eroe.combo=0;scena3=null;$('fasce').classList.remove('on');eroe.appeso=eroe.mossa=null;eroe.guida=false;lente=0;yaw=0;scatta=true;
   // ronde per le strade, sempre presenti
   guardia(-22.5,-20,{x2:-22.5,z2:20});guardia(22.5,18,{x2:22.5,z2:-2});guardia(-18,-7.5,{x2:-6,z2:-7.5});
   for(const[x,z]of[[-37.5,-20],[37.5,20],[20,37.5],[-20,-37.5],[52.5,-30],[-52.5,30]])guardia(x,z,Math.abs(x)>Math.abs(z)?{x2:x,z2:-z}:{x2:-x,z2:z});
@@ -1570,6 +1572,7 @@ function completata(){
   tono(392,.5,'triangle',.2);setTimeout(()=>tono(587,.8,'triangle',.2),180);
   if(storia!==null)return avanzaStoria();
   if(prossimaTappa())return;
+  dati.posto=[eroe.p.x,suolo(eroe.p),eroe.p.z];conserva();
   if(extra){dati.sec=(dati.sec||0)+1;conserva();paga(40);const resto=NSEC-dati.sec;
     return velo('Secondaria completata!',`${extra.nome}: 40 ●. ${resto>0?`Ne mancano ${resto} per aprire il capitolo.`:'Il capitolo è aperto.'}`,'Avanti',()=>apriMissione(missione))}
   dati.sec=0;conserva();
